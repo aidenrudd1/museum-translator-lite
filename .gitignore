@@ -1,0 +1,10 @@
+# macOS junk
+.DS_Store
+
+# virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
