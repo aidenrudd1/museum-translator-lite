@@ -23,11 +23,47 @@ MODELS = {
     "6": ("Italian", "Helsinki-NLP/opus-mt-en-it")
 }
 
+def translate_long_text(translator, text, max_length=512):
+    # split by blank lines first (paragraphs)
+    parts = [p.strip() for p in text.split("\n\n") if p.strip()]
+    outputs = []
+
+    for p in parts:
+        # If a paragraph is still long, further split by sentences
+        if len(p) > 800:  # char-based heuristic
+            sentences = p.replace("\n", " ").split(". ")
+            chunk = ""
+            for s in sentences:
+                s = s.strip()
+                if not s:
+                    continue
+                candidate = (chunk + " " + s).strip()
+                if len(candidate) < 800:
+                    chunk = candidate
+                else:
+                    out = translator(chunk, max_length=max_length, truncation=True)
+                    outputs.append(out[0]["translation_text"])
+                    chunk = s
+            if chunk:
+                out = translator(chunk, max_length=max_length, truncation=True)
+                outputs.append(out[0]["translation_text"])
+        else:
+            out = translator(p, max_length=max_length, truncation=True)
+            outputs.append(out[0]["translation_text"])
+
+    return "\n\n".join(outputs)
+
 
 def main():
     # Step one is to ask user for the input text, what they want translated. 
 
-    text = input("Enter the English text you want translated: ").strip()
+    try:
+        with open("input.txt", "r", encoding="utf-8") as f:
+            text = f.read().strip()
+    except FileNotFoundError:
+        print("input.txt not found. Please create input.txt with the text to translate.")
+        return
+
     if not text:
         print("No text provided. Please enter some text.")
         return
@@ -48,8 +84,8 @@ def main():
 
     translator = get_translator(model_name)
 
-    result  = translator(text, max_length = 256)
-    translated = result[0]["translation_text"]
+    translated = translate_long_text(translator, text, max_length=512)
+
 
     # Finally print the resulting text
 
